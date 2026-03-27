@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>寶可夢 3D 卡牌對戰</title>
+  <style>
+    /* 全域基礎設定 */
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    body { background-color: #1a1a2e; color: #fff; overflow-x: hidden; user-select: none; /* 防文字反白 */ }
+    button { cursor: pointer; padding: 10px 20px; font-size: 16px; border: none; border-radius: 8px; background-color: #e3350d; color: white; font-weight: bold; transition: 0.2s; }
+    button:disabled { background-color: #555; cursor: not-allowed; }
+    button:hover:not(:disabled) { background-color: #ff471a; }
+
+    /* 載入與全域 UI */
+    #ui-layer { text-align: center; padding: 20px; position: relative; z-index: 10; }
+    #status-msg { margin-bottom: 10px; font-size: 18px; color: #facc15; }
+
+    /* --- 第一階段：3D 旋轉選卡畫面 --- */
+    #phase1 { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 80vh; }
+    .scene {
+      width: 220px; height: 320px;
+      perspective: 1000px;
+      margin-top: 40px;
+      touch-action: pan-y; /* 防滑動干擾 */
+    }
+    .carousel {
+      width: 100%; height: 100%;
+      position: absolute;
+      transform-style: preserve-3d;
+      transition: transform 0.1s ease-out; /* 拖曳時的平滑度 */
+    }
+    .card {
+      position: absolute; width: 220px; height: 320px;
+      background: linear-gradient(135deg, #fdfbfb 0%, #ebedee 100%);
+      border-radius: 12px; border: 4px solid #ffd700; box-shadow: 0 10px 20px rgba(0,0,0,0.5);
+      color: #333; display: flex; flex-direction: column; align-items: center; padding: 10px;
+      /* 3D 空間配置由 JS 計算 translateZ 與 rotateY */
+    }
+    .card img { width: 120px; height: 120px; object-fit: contain; filter: drop-shadow(2px 4px 6px rgba(0,0,0,0.3)); }
+    .card h3 { font-size: 18px; margin: 5px 0; }
+    .card .eng-name { font-size: 12px; color: #666; margin-bottom: 5px; text-transform: capitalize; }
+    .card .types { display: flex; gap: 5px; margin-bottom: 10px; }
+    .card .types span { padding: 3px 8px; font-size: 12px; border-radius: 12px; background: #ddd; }
+    .card .stats { width: 100%; display: flex; justify-content: space-around; font-weight: bold; font-size: 14px; margin-bottom: 10px;}
+    .card .stats .hp { color: #2ea043; }
+    .card .stats .atk { color: #d73a49; }
+    .card button { width: 100%; padding: 8px; font-size: 14px; }
+
+    /* --- 第二階段：戰鬥畫面 --- */
+    #phase2 { display: none; width: 100%; max-width: 1000px; margin: 0 auto; padding: 20px; gap: 20px; }
+    
+    .card-slot { flex: 1; display: flex; justify-content: center; align-items: center; }
+    /* 戰鬥中的卡片樣式覆蓋，移除 3D 定位 */
+    .card-slot .card { position: relative; transform: none !important; margin: 0 auto; }
+
+    .log-slot { flex: 1.5; height: 350px; background: #000; color: #fff; border-radius: 8px; border: 2px solid #555; padding: 15px; overflow-y: auto; font-family: monospace; font-size: 16px; line-height: 1.5; box-shadow: inset 0 0 10px rgba(255,255,255,0.1); }
+    .log-slot p { margin-bottom: 8px; border-bottom: 1px dashed #333; padding-bottom: 4px; }
+    .log-slot p.sys { color: #facc15; }
+    .log-slot p.dmg { color: #ff7675; }
+
+    /* RWD 手機版設定 */
+    @media (max-width: 768px) {
+      #phase2 { flex-direction: column; }
+      .opp-slot { order: 1; }
+      .log-slot { order: 2; height: 250px; }
+      .player-slot { order: 3; }
+      .scene { transform: scale(0.65); /* 縮小 3D 舞台防跑版 */ margin-top: 0; }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="ui-layer">
+    <div id="status-msg">正在下載全國中文圖鑑...</div>
+    <button id="draw-btn" disabled>抽取 5 張卡牌</button>
+  </div>
+
+  <div id="phase1">
+    <div class="scene">
+      <div class="carousel" id="carousel"></div>
+    </div>
+  </div>
+
+  <div id="phase2" class="battle-container">
+    <div class="card-slot player-slot" id="player-slot"></div>
+    <div class="log-slot" id="battle-log"></div>
+    <div class="card-slot opp-slot" id="opp-slot"></div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
